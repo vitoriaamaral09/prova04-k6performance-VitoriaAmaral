@@ -4,19 +4,20 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { Trend, Rate } from 'k6/metrics';
 
-export const getContactsDuration = new Trend('get_contacts', true);
+export const getPostsDuration = new Trend('get_posts', true);
 export const RateContentOK = new Rate('content_OK');
 
 export const options = {
   thresholds: {
-    http_req_failed: ['rate<0.30'],
-    get_contacts: ['p(99)<500'],
+    http_req_failed: ['rate<0.25'],
+    http_req_duration: ['p(90)<6800'],
     content_OK: ['rate>0.95']
   },
-  stages: [
-    { duration: '10s', target: 2 },
-    { duration: '15s', target: 5 }
-  ]
+ stages: [
+  { duration: '1m10s', target: 7 },
+  { duration: '1m10s', target: 50 },
+  { duration: '1m10s', target: 92 }
+]
 };
 
 export function handleSummary(data) {
@@ -27,7 +28,7 @@ export function handleSummary(data) {
 }
 
 export default function () {
-  const baseUrl = 'https://petstore.swagger.io/v2/store/inventory';
+  const baseUrl = 'https://jsonplaceholder.typicode.com/posts';
 
   const params = {
     headers: {
@@ -39,11 +40,11 @@ export default function () {
 
   const res = http.get(`${baseUrl}`, params);
 
-  getContactsDuration.add(res.timings.duration);
+  getPostsDuration.add(res.timings.duration);
 
   RateContentOK.add(res.status === OK);
 
   check(res, {
-    'GET Contacts - Status 200': () => res.status === OK
+    'GET Posts - Status 200': () => res.status === OK
   });
 }
